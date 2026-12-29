@@ -9,7 +9,7 @@ pre-commit:
       glob: '*.{ts,tsx,js}'
       run: pnpm exec oxlint --no-error-on-unmatched-pattern {staged_files}
     - name: types
-      run: pnpm run check:types
+      run: pnpm run types && pnpm run check:types
 
 pre-push:
   jobs:
