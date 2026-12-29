@@ -3,7 +3,7 @@ import type { Reconciliation } from '#/lib/recon/reconcile'
 import type { Setup } from '#/lib/recon/setup'
 import type { FileStatus } from '#/lib/shared/overview'
 
-import type { FileStore, RunStore, SetupStore } from '../ports'
+import type { FileStore, RunComparison, RunRecord, RunStore, SetupStore } from '../ports'
 
 interface MemoryFile {
   file: LoadedFile
@@ -14,11 +14,15 @@ interface MemoryFile {
 export function createMemoryStores(setup: Setup) {
   const files: MemoryFile[] = []
   const runs: Reconciliation[] = []
+  const history: RunRecord[] = []
+  const comparisons: (RunComparison | null)[] = []
 
   const setupStore: SetupStore = { read: () => Promise.resolve(setup) }
 
   const fileStore: FileStore = {
     list: () => Promise.resolve([]),
+    loadByIds: (ids) =>
+      Promise.resolve(files.map(({ file }) => file).filter(({ id }) => ids.includes(id))),
     load: (...statuses) =>
       Promise.resolve(
         files.filter(({ status }) => statuses.includes(status)).map(({ file }) => file),
@@ -44,15 +48,23 @@ export function createMemoryStores(setup: Setup) {
   }
 
   const runStore: RunStore = {
-    publish: (reconciliation) => {
+    publish: (reconciliation, { files: used, comparison }) => {
       runs.push(reconciliation)
+      comparisons.push(comparison)
+      history.push({
+        runId: runs.length,
+        comparedTo: comparison?.runId ?? null,
+        fileIds: used.map(({ id }) => id),
+      })
       return Promise.resolve()
     },
     summary: () => Promise.resolve(null),
     findings: () => Promise.resolve([]),
     deposits: () => Promise.resolve([]),
     balances: () => Promise.resolve([]),
+    history: () => Promise.resolve([...history]),
+    changes: () => Promise.resolve([]),
   }
 
-  return { files, runs, stores: { setupStore, fileStore, runStore } }
+  return { files, runs, comparisons, stores: { setupStore, fileStore, runStore } }
 }

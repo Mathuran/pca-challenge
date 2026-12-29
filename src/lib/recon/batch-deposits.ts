@@ -113,7 +113,9 @@ export class BatchDeposits {
     for (const [due, batches] of byDue) {
       const lines = [...this.lines].filter(({ postedDate }) => postedDate === due)
       if (lines.length === 0) {
-        this.settle(batches, [], unpaidState(due, this.ledger.bank))
+        for (const batch of batches) {
+          this.settle([batch], [], unpaidState(due, this.ledger.bank))
+        }
       } else {
         this.settle(
           batches,

@@ -1,3 +1,4 @@
+import { explainChanges } from '#/lib/recon/changes'
 import { findConflicts } from '#/lib/recon/conflicts'
 import type { LoadedFile } from '#/lib/recon/facts'
 import { buildLedger } from '#/lib/recon/ledger'
@@ -6,7 +7,8 @@ import { reconcile } from '#/lib/recon/reconcile'
 import type { Setup } from '#/lib/recon/setup'
 import type { HeldFileChoice, UploadOutcome } from '#/lib/shared/overview'
 
-import type { FileStore, NewFile, RunStore, SetupStore, StatusChange } from './ports'
+import { lastRunWithOtherFiles } from './load-history'
+import type { FileStore, NewFile, RunComparison, RunStore, SetupStore, StatusChange } from './ports'
 
 interface Stores {
   setupStore: SetupStore
@@ -64,8 +66,26 @@ function decide({ name, text, sha256 }: Upload, batch: Batch): UploadOutcome {
 
 export function createImportService({ setupStore, fileStore, runStore }: Stores) {
   async function runAndPublish(): Promise<void> {
-    const [setup, files] = await Promise.all([setupStore.read(), fileStore.load('active')])
-    await runStore.publish(reconcile(buildLedger(files, setup)), { files, setup })
+    const [setup, files, history] = await Promise.all([
+      setupStore.read(),
+      fileStore.load('active'),
+      runStore.history(),
+    ])
+    const result = reconcile(buildLedger(files, setup))
+    const previous = lastRunWithOtherFiles(
+      history,
+      files.map(({ id }) => id),
+    )
+    const comparison: RunComparison | null = previous && {
+      runId: previous.runId,
+      changes: explainChanges({
+        baseline: await fileStore.loadByIds(previous.fileIds),
+        current: files,
+        setup,
+        result,
+      }),
+    }
+    await runStore.publish(result, { files, setup, comparison })
   }
 
   return {

@@ -13,6 +13,8 @@ export const uploadInput = z
       .max(MAX_FILES, `Upload up to ${MAX_FILES} files at a time`),
   )
 
+export const changesInput = z.object({ load: z.int().positive().nullable() })
+
 export const heldFileInput = z.object({
   fileId: z.int().positive(),
   choice: z.enum(['use', 'discard']),

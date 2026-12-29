@@ -80,7 +80,7 @@ Checked before publishing: the first four. The database also refuses a bank line
 A finding's key is its kind plus the records involved, not its amount. The same problem therefore keeps its key and its notes from week to week.
 
 - **Explained is not corrected.** A `decision` records why a problem happened. A `correction` records the refund, payment or transfer that fixed it. `correction_proof` points to the processor or bank record that shows it happened.
-- **Cleared problems keep a trail.** `finding_change` says which file cleared a problem and what it became. `C-3016` goes from "no charge found" to "settled late".
+- **Cleared problems keep a trail.** `finding_change` says what a problem was and what it became, and `finding_change_file` names the files behind it. A file is a cause if running the rules without it gives a different result. This runs the rules once more for each new file. `C-3016` goes from "no charge found" to "settled late".
 - **New evidence reopens a decision.** Each decision stores a hash of the evidence behind it. If the evidence changes, the finding opens again with the old note attached.
 - **People can settle a tie.** A `link_decision` says a charge does or does not belong to a receipt, and later runs treat that as a fact.
 
@@ -119,7 +119,7 @@ A change to a closed period does not alter what was reported. It appears as a ne
 
 ## Build order
 
-Steps 1 and 2 and the Bank screen are done. Week 2 can be loaded on top, but the list of what changed is not built.
+Steps 1 to 3 are done.
 
 1. Move the matching rules to TypeScript. The prototype's findings for both weeks are the expected answers.
 2. Upload, save and run. Home and Finding screens. This meets the brief's minimum.
@@ -128,6 +128,10 @@ Steps 1 and 2 and the Bank screen are done. Week 2 can be loaded on top, but the
 5. Closed periods, once there is a month to close.
 
 ## Known limits
+
+- Results that move because the rules changed are not listed as changes.
+- Naming the files behind a change takes one more run per new file. That is quick for these files. Years of history need the closed periods described under Growth.
+- If either of two files would have caused a change on its own, neither is named.
 
 - Bank lines have no ID. If two files each hold part of one day and both contain an identical real deposit, they are counted as one.
 - A receipt number reused for a new sale would look like an edit. The rules should flag it when both the customer and the repair order change.

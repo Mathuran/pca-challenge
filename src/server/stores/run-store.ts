@@ -5,6 +5,7 @@ import { ENGINE_VERSION } from '#/lib/recon/reconcile'
 import type { BankReconciliation } from '#/lib/recon/reconcile-bank'
 import type { RunStore } from '#/server/services/ports'
 
+import { insertChanges, readChanges, readHistory } from './change-rows'
 import { insertJson, readAll } from './d1'
 import { readBalances, readDeposits } from './deposit-rows'
 import { readFindings } from './finding-rows'
@@ -102,8 +103,22 @@ function insertBank(
   ]
 }
 
+function insertRunFiles(
+  owned: { owner: string; ownerSql: string; ownerValue: number },
+  files: { id: number }[],
+) {
+  return insertJson({
+    ...owned,
+    table: 'run_file',
+    columns: { file_id: 'id' },
+    rows: files.map(({ id }) => ({ id })),
+  })
+}
+
 async function publish(
-  ...[{ findings, results, links, bank }, { files, setup }]: Parameters<RunStore['publish']>
+  ...[{ findings, results, links, bank }, { files, setup, comparison }]: Parameters<
+    RunStore['publish']
+  >
 ): Promise<void> {
   const [next] = await readAll({
     schema: z.object({ id: z.int() }),
@@ -118,14 +133,10 @@ async function publish(
   )
   await env.DB.batch([
     env.DB.prepare(
-      'INSERT INTO run (run_id, finished_at, engine_version, rules) VALUES (?, ?, ?, ?)',
-    ).bind(runId, now, ENGINE_VERSION, JSON.stringify(setup)),
-    ...insertJson({
-      ...owned,
-      table: 'run_file',
-      columns: { file_id: 'id' },
-      rows: files.map(({ id }) => ({ id })),
-    }),
+      `INSERT INTO run (run_id, finished_at, engine_version, rules, compared_run_id)
+       VALUES (?, ?, ?, ?, ?)`,
+    ).bind(runId, now, ENGINE_VERSION, JSON.stringify(setup), comparison?.runId ?? null),
+    ...insertRunFiles(owned, files),
     ...insertJson({
       ...owned,
       table: 'card_link',
@@ -178,6 +189,7 @@ async function publish(
       rows: subjects,
     }),
     ...insertBank(owned, bank),
+    ...(comparison ? insertChanges(owned, comparison) : []),
     env.DB.prepare('INSERT INTO publication (run_id, at) VALUES (?, ?)').bind(runId, now),
   ])
 }
@@ -188,4 +200,6 @@ export const runStore: RunStore = {
   findings: readFindings,
   deposits: readDeposits,
   balances: readBalances,
+  history: readHistory,
+  changes: readChanges,
 }
