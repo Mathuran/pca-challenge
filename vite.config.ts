@@ -11,7 +11,14 @@ const config = defineConfig({
     devtools(),
     cloudflare({ viteEnvironment: { name: 'ssr' } }),
     tailwindcss(),
-    tanstackStart(),
+    tanstackStart({
+      importProtection: {
+        client: {
+          specifiers: ['cloudflare:workers', 'zod', /^node:/u],
+          files: ['**/*.server.*', '**/src/server/**', '**/src/lib/recon/**'],
+        },
+      },
+    }),
     viteReact(),
   ],
 })

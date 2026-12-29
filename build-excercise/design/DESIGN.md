@@ -1,6 +1,6 @@
 # System design
 
-How the card reconciliation app stores its data and works through a new set of files every week. The tables are in [schema.sql](schema.sql). The matching rules come from [the prototype](../prototypes). [ONTOLOGY.md](ONTOLOGY.md) explains the business concepts and how the schema was checked against them.
+How the card reconciliation app stores its data and works through a new set of files every week. The tables are in [the migrations](../../migrations), which are the only copy of the schema. The matching rules come from [the prototype](../prototypes). [ONTOLOGY.md](ONTOLOGY.md) explains the business concepts and how the schema was checked against them.
 
 ## The idea
 
@@ -14,6 +14,23 @@ Keep four things apart:
 | People  | Decisions, corrections, closed periods                                                        | Only added to                                    |
 
 Results can always be rebuilt from the other three. Nothing a person typed is lost when they are.
+
+## Where the code lives
+
+The database stores rows and simple constraints. It has no views or triggers. Every decision is made in TypeScript.
+
+| Layer    | Folder                | Does                                                       | May not import                   |
+| -------- | --------------------- | ---------------------------------------------------------- | -------------------------------- |
+| Screens  | `src/components`      | Show data                                                  | Server code, matching rules, Zod |
+| Routes   | `src/routes`          | Check input and call one service                           | Stores, matching rules           |
+| Services | `src/server/services` | Run a job from start to end: read, compare, match, publish | The database, React              |
+| Stores   | `src/server/stores`   | Read and write rows                                        | Services, React                  |
+| Rules    | `src/lib/recon`       | Read files, find conflicts, match, report                  | The database, React              |
+| Shared   | `src/lib/shared`      | Types and formatting used by screens and server            | Everything above                 |
+
+Services see the stores only through the types in `src/server/services/ports.ts`, so their tests run without a database.
+
+Lint checks every row of this table. The build also fails if server code or matching rules would reach the browser, even through another file.
 
 ## Weekly flow
 
@@ -37,14 +54,16 @@ flowchart TD
 1. **Upload.** A file is identified by its contents (SHA-256), not its name.
 2. **Read.** The column headings pick the reader. An unknown layout is refused, not guessed.
 3. **Save.** The file record and all its rows go in with one D1 `batch()`, which is a single transaction. A bad row cancels the whole file. Rows are sent as one JSON value because D1 allows 100 bound values per query.
-4. **Hold conflicts.** Four views list a receipt with differing lines, two files for the same dates that disagree, a transaction that changed, and a bank line that disappeared. A file in any of them stays on hold. The person says which file replaces which.
-5. **Run.** The matching rules are plain TypeScript in `src/lib` with no database or React code. They take facts, rules and people's link decisions, and return results.
+4. **Hold conflicts.** `findConflicts` looks for two cashiering files ending on the same day that disagree, a transaction that changed, and a bank line that disappeared. A file with any of these stays on hold. The person says which file replaces which.
+5. **Run.** The matching rules are plain TypeScript in `src/lib/recon` with no database or React code. They take facts and rules, and return results. Link decisions by people come later.
 6. **Check.** A run is published only if the totals below hold.
-7. **Publish.** Adding a row to `publication` switches every screen to the new run at once. The database then refuses any change to that run.
+7. **Publish.** Adding a row to `publication` switches every screen to the new run at once. The run store only adds rows, so a published run does not change. The database does not enforce this. Before hosting the app, add triggers that refuse changes to published results and to decisions.
 
-Several files from one week can be uploaded together and matched in one run.
+Several files from one week can be uploaded together and matched in one run. A file is saved before matching. If matching fails, the last good results stay on screen and the next load tries again.
 
 ## Rules every run must pass
+
+Checked before publishing: the first four. The database also refuses a bank line used twice in one run. The others are covered by tests or wait for their feature.
 
 - Every card receipt has exactly one result.
 - Every processor transaction is linked or in a finding.
@@ -75,6 +94,8 @@ A finding's key is its kind plus the records involved, not its amount. The same 
 | B1     | A1   | $742.90   | `A-1048` was charged through B1             |
 | A1     | C1   | $180.00   | `A-1052` was refunded through C1 (inferred) |
 
+When the rules change, results saved by the older version are marked out of date. The user recalculates them from the files already loaded.
+
 ## Growth
 
 The two sample weeks hold about 435 receipts and 375 transactions for three stores.
@@ -98,6 +119,8 @@ A change to a closed period does not alter what was reported. It appears as a ne
 
 ## Build order
 
+Steps 1 and 2 and the Bank screen are done. Week 2 can be loaded on top, but the list of what changed is not built.
+
 1. Move the matching rules to TypeScript. The prototype's findings for both weeks are the expected answers.
 2. Upload, save and run. Home and Finding screens. This meets the brief's minimum.
 3. Week 2 on top, what changed, and the Bank screen. This meets the stretch goal.
@@ -108,6 +131,6 @@ A change to a closed period does not alter what was reported. It appears as a ne
 
 - Bank lines have no ID. If two files each hold part of one day and both contain an identical real deposit, they are counted as one.
 - A receipt number reused for a new sale would look like an edit. The rules should flag it when both the customer and the repair order change.
-- A receipt split over several lines is held, not read. The sample files have none.
+- A receipt split over several lines is refused. The sample files have none.
 - Two people with the same last 4, amount, store and time cannot be told apart without a processor reference.
 - The app runs on one machine without sign-in, so "who" is a typed name.
