@@ -97,6 +97,14 @@ class Ledger:
         return {key: history[-1] for key, history in self.versions.items()}
 
     @property
+    def account_owner(self) -> dict[str, str]:
+        return {s.account: s.code for s in self.stores.values()}
+
+    @property
+    def merchant_owner(self) -> dict[str, str]:
+        return {s.merchant_id: s.code for s in self.stores.values()}
+
+    @property
     def bank_through(self) -> date:
         return max(line.posted for line in self.bank)
 
@@ -106,6 +114,10 @@ class Ledger:
 
     def has_batch(self, store: str, day: date) -> bool:
         return any(t.store == store and t.batch_date == day for t in self.txns.values())
+
+
+def receipt_number(receipt_id: str) -> int:
+    return int(receipt_id.split("-")[1])
 
 
 def to_utc(local: datetime, store: str) -> datetime:

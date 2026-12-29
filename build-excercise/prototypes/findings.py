@@ -12,8 +12,8 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from itertools import combinations
 
-from ledger import BankLine, Ledger, Receipt, Txn, dollars
-from match import Links, card_receipts, surcharged
+from ledger import BankLine, Ledger, Receipt, Txn, dollars, receipt_number
+from match import SURCHARGE_STORE, Links, card_receipts, surcharged
 from steps import NEXT_STEPS
 
 LEVELS = ["action", "check", "waiting", "closed"]
@@ -192,7 +192,7 @@ def search_note(ledger: Ledger, txn: Txn) -> str:
     card = [r.id for r in receipts if r.last4 == txn.last4]
     near = [r.id for r in receipts if r.store == txn.store
             and abs(r.utc - txn.utc) <= timedelta(minutes=15)]
-    numbers = sorted({int(r.id.split("-")[1]) for r in receipts if r.store == txn.store})
+    numbers = sorted({receipt_number(r.id) for r in receipts if r.store == txn.store})
     gaps = numbers[-1] - numbers[0] + 1 - len(numbers)
     return (f"same amount: {', '.join(amount) or 'none'}; same last 4: {', '.join(card) or 'none'}; "
             f"receipts within 15 min: {', '.join(near) or 'none'}; skipped receipt numbers: {gaps}")
@@ -206,7 +206,7 @@ def orphan_finding(ledger: Ledger, txn: Txn) -> Finding:
                        txn.gross, f"{where}, booked as {dollars(booked.cents)} {booked.tender}")
     prefix = txn.store[0]
     number = re.fullmatch(rf"{prefix}-(\d+)", txn.ref)
-    first = min(int(r.id.split("-")[1]) for r in ledger.receipts.values() if r.store == txn.store)
+    first = min(receipt_number(r.id) for r in ledger.receipts.values() if r.store == txn.store)
     if number and int(number[1]) < first:
         return Finding("check", "receipt is older than the files", txn.id, txn.store, txn.gross, where)
     return Finding("action", "no receipt", txn.id, txn.store, txn.gross,
@@ -241,7 +241,7 @@ def surcharge_finding(ledger: Ledger, links: Links) -> list[Finding]:
             skipped.append(receipt.id)
     if not count:
         return []
-    return [Finding("check", "surcharge not on the receipts", f"{count} credit sales", "C1", extra,
+    return [Finding("check", "surcharge not on the receipts", f"{count} credit sales", SURCHARGE_STORE, extra,
                     f"3% added since 11/12; where is it booked? Not at 3%: {', '.join(skipped) or 'none'}")]
 
 
@@ -285,7 +285,7 @@ def card_findings(ledger: Ledger, links: Links) -> list[Finding]:
 
 def batch_findings(store: str, ledger: Ledger, links: Links, lines: list[BankLine]) -> list[Finding]:
     out, late_days = [], []
-    owner = {s.account: s.code for s in ledger.stores.values()}
+    owner = ledger.account_owner
     foreign = {t.id: ledger.receipts[key].store for key, linked in links.paid.items()
                for t, _ in linked if t.store != ledger.receipts[key].store}
     owed: dict[date, int] = defaultdict(int)
@@ -349,8 +349,7 @@ def batch_findings(store: str, ledger: Ledger, links: Links, lines: list[BankLin
 
 def chargeback_findings(ledger: Ledger, lines: list[BankLine]) -> list[Finding]:
     out, disputes = [], defaultdict(list)
-    owner = {s.account: s.code for s in ledger.stores.values()}
-    merchant = {s.merchant_id: s.code for s in ledger.stores.values()}
+    owner, merchant = ledger.account_owner, ledger.merchant_owner
     for line in lines:
         disputes[line.text.split()[-2]].append(line)
     for txn_id, group in disputes.items():
@@ -368,7 +367,7 @@ def chargeback_findings(ledger: Ledger, lines: list[BankLine]) -> list[Finding]:
 
 def counter_findings(ledger: Ledger, lines: list[BankLine]) -> list[Finding]:
     out = []
-    owner = {s.account: s.code for s in ledger.stores.values()}
+    owner = ledger.account_owner
     till: dict[tuple[str, date], int] = defaultdict(int)
     for receipt in ledger.receipts.values():
         if receipt.tender != "CARD":
@@ -390,8 +389,7 @@ def counter_findings(ledger: Ledger, lines: list[BankLine]) -> list[Finding]:
 
 def bank_findings(ledger: Ledger, links: Links) -> list[Finding]:
     out, counter, disputes = [], [], []
-    owner = {s.account: s.code for s in ledger.stores.values()}
-    merchant = {s.merchant_id: s.code for s in ledger.stores.values()}
+    owner, merchant = ledger.account_owner, ledger.merchant_owner
     deposits: dict[str, list[BankLine]] = {code: [] for code in ledger.stores}
     for line in ledger.bank:
         if line.text.startswith("CARD SETTLEMENT "):
