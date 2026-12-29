@@ -1,5 +1,7 @@
+import { SectionCard } from '#/components/ui/card'
 import type { ChangeView } from '#/lib/shared/changes'
 import { formatCents } from '#/lib/shared/money'
+import { recordName } from '#/lib/shared/report'
 
 interface Outcome {
   title: string
@@ -24,16 +26,18 @@ function ChangeRow({ change }: { change: ChangeView }) {
   const { store, label, after, files } = change
   const isOpen = after?.level === 'action' || after?.level === 'check'
   return (
-    <li className="px-4 py-4 odd:bg-bar">
+    <li className="border-t border-divider py-3 text-sm">
       <div className="grid gap-x-6 sm:grid-cols-[1fr_auto]">
-        <h3 className="font-semibold">{after?.label ?? label}</h3>
-        <p className="text-sm text-pencil">Store {store}</p>
+        <h3 className="font-semibold">{recordName(after?.label ?? label, after?.title)}</h3>
+        <p className="text-sm text-muted">Store {store}</p>
       </div>
       <p>{outcomeText(change)}</p>
-      {after ? <p className="max-w-prose text-sm text-pencil">{after.detail}</p> : null}
+      {after ? <p className="max-w-prose text-sm text-muted">{after.detail}</p> : null}
       {isOpen ? <p className="mt-1 max-w-prose">{after.nextStep}</p> : null}
-      <p className="mt-1 text-sm text-pencil">
-        {files.length > 0 ? `Because of ${files.join(' and ')}` : 'Because of several files together'}
+      <p className="mt-1 text-sm text-muted">
+        {files.length > 0
+          ? `Because of ${files.join(' and ')}`
+          : 'Because of several files together'}
       </p>
     </li>
   )
@@ -47,19 +51,16 @@ interface ChangeListProps {
 
 export function ChangeList({ title, empty, changes }: ChangeListProps) {
   return (
-    <section className="mt-10">
-      <h2 className="text-2xl font-semibold">
-        {title} <span className="font-normal text-pencil">{changes.length}</span>
-      </h2>
+    <SectionCard title={title} aside={changes.length}>
       {changes.length > 0 ? (
-        <ul className="mt-3 border-y-2 border-binder">
+        <ul>
           {changes.map((change) => (
             <ChangeRow key={change.key} change={change} />
           ))}
         </ul>
       ) : (
-        <p className="mt-2 text-pencil">{empty}</p>
+        <p className="text-sm text-muted">{empty}</p>
       )}
-    </section>
+    </SectionCard>
   )
 }

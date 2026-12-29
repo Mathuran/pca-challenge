@@ -27,10 +27,17 @@ export interface Evidence {
   line: number
   lastLine: number
   raw: string
+  batch: string | null
+  customer: string | null
+  document: string | null
+  merchant: string | null
+  fee: number | null
+  net: number | null
 }
 
 export interface FindingView {
   key: string
+  bank: boolean
   title: string
   level: Level
   store: string
@@ -50,13 +57,6 @@ export interface Summary {
   through: string | null
   bankThrough: string | null
   outdated: boolean
-}
-
-export interface Overview {
-  summary: Summary | null
-  files: FileRecord[]
-  findings: FindingView[]
-  depositProblems: number
 }
 
 export interface UploadOutcome {

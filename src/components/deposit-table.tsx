@@ -1,87 +1,62 @@
+import { StatusChip } from '#/components/ui/status-chip'
+import type { Tone } from '#/components/ui/status-chip'
+import { Table } from '#/components/ui/table'
 import { formatDay } from '#/lib/shared/dates'
 import type { DepositStatus, DepositView } from '#/lib/shared/deposits'
 import { formatCents } from '#/lib/shared/money'
 
-const PROBLEMS = new Set<DepositStatus>(['different', 'wrong_account', 'missing', 'no_file'])
-
-function differenceText({ expected, received }: DepositView): string {
-  const difference = received - expected
-  return difference === 0
-    ? ''
-    : `${formatCents(Math.abs(difference))} ${difference < 0 ? 'short' : 'over'}`
+const STATUS: Record<DepositStatus, { tone: Tone; label: string }> = {
+  received: { tone: 'ok', label: 'Received' },
+  late: { tone: 'waiting', label: 'Late' },
+  different: { tone: 'action', label: 'Amount differs' },
+  wrong_account: { tone: 'action', label: 'Wrong account' },
+  missing: { tone: 'action', label: 'Missing' },
+  not_due: { tone: 'waiting', label: 'Not due' },
+  no_file: { tone: 'check', label: 'No bank file' },
 }
 
-function statusText(deposit: DepositView): string {
-  switch (deposit.status) {
-    case 'received':
-      return 'Right account, in full'
-    case 'late':
-      return 'Right account, in full, but late'
-    case 'different':
-      return `Right account, ${differenceText(deposit)}`
-    case 'wrong_account': {
-      const holders = new Set(deposit.lines.flatMap(({ heldBy }) => heldBy ?? []))
-      const difference = differenceText(deposit)
-      return `Wrong account: ${[...holders].join(', ')}'s${difference === '' ? '' : `, ${difference}`}`
-    }
-    case 'missing':
-      return 'Missing'
-    case 'not_due':
-      return 'Not due yet'
-    case 'no_file':
-      return 'No bank file for this day'
-    default: {
-      const exhaustive: never = deposit.status
-      return exhaustive
-    }
+const COLUMNS = [
+  { name: 'Sales day' },
+  { name: 'Processor net', numeric: true },
+  { name: 'Reached bank' },
+  { name: 'Status' },
+]
+
+function arrival({ status, due, lines }: DepositView): string {
+  if (lines.length === 0) {
+    return status === 'not_due' ? `Due ${formatDay(due)}` : 'Not found'
   }
+  return lines
+    .map(({ postedDate, account, heldBy }) =>
+      heldBy === null
+        ? formatDay(postedDate)
+        : `${formatDay(postedDate)} in ${account} (${heldBy})`,
+    )
+    .join(', ')
 }
 
-function DepositRow({ deposit }: { deposit: DepositView }) {
-  const { days, due, expected, received, lines, status } = deposit
-  return (
-    <tr className="align-top odd:bg-bar">
-      <th scope="row" className="px-3 py-2 font-medium">
-        {days.map((day) => formatDay(day)).join(' and ')}
-      </th>
-      <td className={`px-3 py-2 ${PROBLEMS.has(status) ? 'font-semibold text-short' : ''}`}>
-        {statusText(deposit)}
-      </td>
-      <td className="px-3 py-2 text-right">{formatCents(expected)}</td>
-      <td className="px-3 py-2 whitespace-nowrap">{formatDay(due)}</td>
-      <td className="px-3 py-2 text-right">{lines.length > 0 ? formatCents(received) : 'None'}</td>
-      <td className="px-3 py-2">
-        {lines.map(({ account, postedDate, cents }) => (
-          <span key={`${account}-${postedDate}-${cents}`} className="block">
-            {account}, {formatDay(postedDate)}
-          </span>
-        ))}
-      </td>
-    </tr>
-  )
+function differenceText({ status, expected, received }: DepositView): string {
+  const difference = received - expected
+  if (difference === 0 || (status !== 'different' && status !== 'wrong_account')) {
+    return ''
+  }
+  return `${formatCents(Math.abs(difference))} ${difference < 0 ? 'short' : 'over'}`
 }
 
-export function DepositTable({ store, deposits }: { store: string; deposits: DepositView[] }) {
+export function DepositTable({ label, deposits }: { label: string; deposits: DepositView[] }) {
   return (
-    <div className="mt-6 overflow-x-auto">
-      <table className="w-full min-w-2xl text-left">
-        <caption className="pb-2 text-left text-lg font-semibold">Store {store}</caption>
-        <thead className="border-b-2 border-binder text-sm text-pencil">
-          <tr>
-            <th className="px-3 py-1 font-medium">Batch</th>
-            <th className="px-3 py-1 font-medium">Result</th>
-            <th className="px-3 py-1 text-right font-medium">Processor owes</th>
-            <th className="px-3 py-1 font-medium">Due</th>
-            <th className="px-3 py-1 text-right font-medium">Bank received</th>
-            <th className="px-3 py-1 font-medium">Account and day</th>
-          </tr>
-        </thead>
-        <tbody>
-          {deposits.map((deposit) => (
-            <DepositRow key={deposit.id} deposit={deposit} />
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <Table label={label} columns={COLUMNS}>
+      {deposits.map((deposit) => (
+        <tr key={deposit.id}>
+          <th scope="row">{deposit.days.map((day) => formatDay(day)).join(' and ')}</th>
+          <td className="text-right">{formatCents(deposit.expected)}</td>
+          <td>{arrival(deposit)}</td>
+          <td>
+            <StatusChip {...STATUS[deposit.status]} />
+            <span className="ml-2 text-muted">{differenceText(deposit)}</span>
+          </td>
+        </tr>
+      ))}
+    </Table>
   )
 }

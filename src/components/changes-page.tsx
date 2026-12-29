@@ -1,15 +1,19 @@
 import { useState } from 'react'
 
 import { ChangeList } from '#/components/change-list'
-import { OutdatedNotice } from '#/components/outdated-notice'
-import { StoreFilter } from '#/components/store-filter'
+import { Page } from '#/components/page'
 import type { ChangeKind, ChangesOverview, LoadView } from '#/lib/shared/changes'
 import { formatDay } from '#/lib/shared/dates'
 
 interface ChangesPageProps {
   overview: ChangesOverview
   onSelect: (runId: number) => void
-  onRecalculate: () => Promise<void>
+}
+
+interface StoreSelectProps {
+  stores: string[]
+  value: string
+  onChange: (store: string) => void
 }
 
 const SECTIONS: { kind: ChangeKind; title: string; empty: string }[] = [
@@ -38,10 +42,10 @@ function headline({ state, changes }: ChangesOverview): string {
 
 function LoadPicker({ overview, onSelect }: Pick<ChangesPageProps, 'overview' | 'onSelect'>) {
   return (
-    <label className="mt-8 flex flex-wrap items-center gap-3">
+    <label className="flex flex-wrap items-center gap-3 text-sm">
       Load
       <select
-        className="rounded border border-rule bg-white px-3 py-1.5"
+        className="min-h-11 rounded-lg border border-control bg-surface px-3"
         value={overview.selected?.runId}
         onChange={(event) => {
           onSelect(Number(event.target.value))
@@ -57,27 +61,49 @@ function LoadPicker({ overview, onSelect }: Pick<ChangesPageProps, 'overview' | 
   )
 }
 
-export function ChangesPage({ overview, onSelect, onRecalculate }: ChangesPageProps) {
+function StoreSelect({ stores, value, onChange }: StoreSelectProps) {
+  return (
+    <label className="flex items-center gap-3 text-sm">
+      Store
+      <select
+        className="min-h-11 rounded-lg border border-control bg-surface px-3"
+        value={value}
+        onChange={(event) => {
+          onChange(event.target.value)
+        }}
+      >
+        <option value="">All stores</option>
+        {[...new Set(stores)].toSorted().map((code) => (
+          <option key={code} value={code}>
+            {code}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
+export function ChangesPage({ overview, onSelect }: ChangesPageProps) {
   const [store, setStore] = useState('')
-  const { state, changes, loads, selected, outdated } = overview
+  const { state, changes, loads, selected } = overview
   const shown = changes.filter((change) => store === '' || change.store === store)
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-10 sm:px-8">
-      <h1 className="text-4xl leading-tight font-semibold text-balance">{headline(overview)}</h1>
-      <p className="mt-3 max-w-prose text-lg text-pencil">
-        {state === 'compared'
+    <Page
+      title={headline(overview)}
+      intro={
+        state === 'compared'
           ? 'Problems after this load, compared with the files loaded before it.'
-          : MESSAGES[state]}
-      </p>
-      {outdated ? <OutdatedNotice onRecalculate={onRecalculate} /> : null}
+          : MESSAGES[state]
+      }
+    >
       {loads.length > 0 ? <LoadPicker overview={overview} onSelect={onSelect} /> : null}
       {selected && selected.removedFiles.length > 0 ? (
-        <p className="mt-3 text-pencil">No longer used: {selected.removedFiles.join(' and ')}.</p>
+        <p className="text-muted">No longer used: {selected.removedFiles.join(' and ')}.</p>
       ) : null}
       {state === 'compared' ? (
         <>
-          <StoreFilter
+          <StoreSelect
             stores={changes.map((change) => change.store)}
             value={store}
             onChange={setStore}
@@ -92,6 +118,6 @@ export function ChangesPage({ overview, onSelect, onRecalculate }: ChangesPagePr
           ))}
         </>
       ) : null}
-    </main>
+    </Page>
   )
 }

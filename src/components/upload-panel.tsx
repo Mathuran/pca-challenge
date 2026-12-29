@@ -1,5 +1,7 @@
 import { useState } from 'react'
 
+import { Button } from '#/components/ui/button'
+import { Card } from '#/components/ui/card'
 import type { UploadOutcome } from '#/lib/shared/overview'
 
 const OUTCOME_TEXT: Record<UploadOutcome['outcome'], string> = {
@@ -32,50 +34,49 @@ export function UploadPanel({ onUpload }: UploadPanelProps) {
   }
 
   return (
-    <form
-      className="rounded-lg border border-rule p-4"
-      onSubmit={(event) => {
-        event.preventDefault()
-        void submit(event.currentTarget)
-      }}
-    >
-      <label className="block font-semibold" htmlFor="files">
-        Weekly files
-      </label>
-      <input
-        className="mt-2 block w-full text-sm file:mr-3 file:cursor-pointer file:rounded file:border file:border-solid file:border-binder file:bg-white file:px-3 file:py-1.5 file:text-binder"
-        id="files"
-        name="files"
-        type="file"
-        accept=".csv,text/csv"
-        multiple
-        required
-      />
-      <button
-        className="mt-4 rounded bg-binder px-4 py-2 font-semibold text-white disabled:opacity-60"
-        type="submit"
-        disabled={pending}
+    <Card>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault()
+          void submit(event.currentTarget)
+        }}
       >
-        {pending ? 'Checking files' : 'Load files'}
-      </button>
-      <p role="alert" className="text-sm text-short">
-        {error}
-      </p>
-      <ul className="mt-3 space-y-2 text-sm" aria-live="polite">
-        {outcomes.map(({ name, outcome, messages }) => (
-          <li key={name}>
-            <strong>{name}</strong>: {OUTCOME_TEXT[outcome]}
-            {messages.slice(0, 5).map((message) => (
-              <span key={message} className="block text-short">
-                {message}
-              </span>
-            ))}
-            {messages.length > 5 ? (
-              <span className="block text-short">and {messages.length - 5} more</span>
-            ) : null}
-          </li>
-        ))}
-      </ul>
-    </form>
+        <label className="block font-semibold" htmlFor="files">
+          Weekly files
+        </label>
+        <input
+          className="mt-2 block w-full text-sm file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-lg file:border file:border-solid file:border-control file:bg-surface file:px-4 file:font-semibold file:text-ink"
+          id="files"
+          name="files"
+          type="file"
+          accept=".csv,text/csv"
+          multiple
+          required
+        />
+        <div className="mt-4">
+          <Button variant="primary" type="submit" disabled={pending}>
+            {pending ? 'Checking files' : 'Load files'}
+          </Button>
+        </div>
+        <p role="alert" className="text-sm text-action">
+          {error}
+        </p>
+        <ul className="mt-3 space-y-2 text-sm" aria-live="polite">
+          {outcomes.map(({ name, outcome, messages }) => (
+            <li key={name}>
+              <strong>{name}</strong>: {OUTCOME_TEXT[outcome]}
+              {messages.slice(0, 5).map((message) => (
+                <span key={message} className="block text-action">
+                  {message}
+                </span>
+              ))}
+              {messages.length > 5 ? (
+                <span className="block text-action">and {messages.length - 5} more</span>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      </form>
+    </Card>
   )
 }

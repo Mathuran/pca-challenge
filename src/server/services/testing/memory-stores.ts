@@ -62,6 +62,8 @@ export function createMemoryStores(setup: Setup) {
     findings: () => Promise.resolve([]),
     deposits: () => Promise.resolve([]),
     balances: () => Promise.resolve([]),
+    stores: () => Promise.resolve([]),
+    dataFrom: () => Promise.resolve(null),
     history: () => Promise.resolve([...history]),
     changes: () => Promise.resolve([]),
   }

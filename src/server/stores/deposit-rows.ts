@@ -14,7 +14,7 @@ const depositSchema = z.object({
   received: z.int(),
 })
 
-const batchSchema = z.object({ depositId: z.string(), day: z.string() })
+const batchSchema = z.object({ depositId: z.string(), batch: z.string(), day: z.string() })
 
 const lineSchema = z.object({
   depositId: z.string(),
@@ -22,6 +22,8 @@ const lineSchema = z.object({
   postedDate: z.string(),
   cents: z.int(),
   heldBy: z.string().nullable(),
+  fileName: z.string(),
+  line: z.int(),
 })
 
 export async function readDeposits(runId: number): Promise<StoredDeposit[]> {
@@ -32,18 +34,21 @@ export async function readDeposits(runId: number): Promise<StoredDeposit[]> {
        FROM funding WHERE run_id = ? AND source_kind = 'batch' ORDER BY store_id, funding_id`,
     ).bind(runId),
     env.DB.prepare(
-      `SELECT fs.funding_id AS depositId,
+      `SELECT fs.funding_id AS depositId, fs.source_id AS batch,
               (SELECT t.batch_date FROM txn_row t WHERE t.batch_id = fs.source_id LIMIT 1) AS day
        FROM funding_source fs WHERE fs.run_id = ? AND fs.source_kind = 'batch'
        ORDER BY fs.source_id`,
     ).bind(runId),
     env.DB.prepare(
       `SELECT fl.funding_id AS depositId, b.account, b.posted_date AS postedDate, fl.cents,
-              CASE WHEN fl.cents > 0 THEN sb.holder_store ELSE sb.owed_store END AS heldBy
+              CASE WHEN fl.cents > 0 THEN sb.holder_store ELSE sb.owed_store END AS heldBy,
+              i.name AS fileName, b.line_no AS line
        FROM funding_line fl
        JOIN funding f USING (run_id, funding_id)
        JOIN bank_row b ON fl.line_key =
          b.account || '|' || b.posted_date || '|' || b.description || '|' || b.cents || '|' || b.copy_no
+       JOIN run_file rf ON rf.run_id = fl.run_id AND rf.file_id = b.file_id
+       JOIN import_file i ON i.file_id = b.file_id
        LEFT JOIN store_balance sb ON sb.run_id = fl.run_id AND sb.source_kind = 'bank_line'
         AND sb.source_id = fl.line_key
        WHERE fl.run_id = ? AND f.source_kind = 'batch'
@@ -61,12 +66,17 @@ export async function readDeposits(runId: number): Promise<StoredDeposit[]> {
     .map((deposit) =>
       Object.assign(deposit, {
         days: (batchesOf.get(deposit.id) ?? []).map(({ day }) => day),
-        lines: (linesOf.get(deposit.id) ?? []).map(({ account, postedDate, cents, heldBy }) => ({
-          account,
-          postedDate,
-          cents,
-          heldBy,
-        })),
+        batches: (batchesOf.get(deposit.id) ?? []).map(({ batch }) => batch),
+        lines: (linesOf.get(deposit.id) ?? []).map(
+          ({ account, postedDate, cents, heldBy, fileName, line }) => ({
+            account,
+            postedDate,
+            cents,
+            heldBy,
+            fileName,
+            line,
+          }),
+        ),
       }),
     )
 }

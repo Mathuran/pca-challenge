@@ -14,7 +14,7 @@ pnpm db:migrate
 pnpm dev
 ```
 
-Open http://localhost:3000 and choose all five files in `week1`. Then load the five files in `week2` on top. **Bank deposits** at the top of the page shows the bank side.
+Open http://localhost:3000, press **Load files** and choose all five files in `week1`. Then load the five files in `week2` on top. Each store page shows its deposits, and the action list shows the bank problems.
 
 ## Run the prototype
 

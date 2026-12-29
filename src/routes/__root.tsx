@@ -1,10 +1,18 @@
 import { TanStackDevtools } from '@tanstack/react-devtools'
-import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
+import { HeadContent, Outlet, Scripts, createRootRoute, useRouter } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
+import { createServerFn, useServerFn } from '@tanstack/react-start'
 
-import { SiteNav } from '#/components/site-nav'
+import { OutdatedNotice } from '#/components/outdated-notice'
+import { Page } from '#/components/page'
+import { SiteHeader } from '#/components/site-header'
+import { reportService } from '#/server/services'
+
+import { recalculate } from './-recalculate'
 
 import appCss from '../styles.css?url'
+
+const getHeader = createServerFn({ method: 'GET' }).handler(() => reportService.header())
 
 export const Route = createRootRoute({
   head: () => ({
@@ -31,8 +39,34 @@ export const Route = createRootRoute({
       },
     ],
   }),
+  loader: () => getHeader(),
+  component: Layout,
   shellComponent: RootDocument,
 })
+
+function Layout() {
+  const header = Route.useLoaderData()
+  const router = useRouter()
+  const runAgain = useServerFn(recalculate)
+
+  return (
+    <>
+      <SiteHeader header={header} />
+      {header.outdated ? (
+        <Page title="Results need recalculating">
+          <OutdatedNotice
+            onRecalculate={async () => {
+              await runAgain()
+              await router.invalidate()
+            }}
+          />
+        </Page>
+      ) : (
+        <Outlet />
+      )}
+    </>
+  )
+}
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   return (
@@ -41,7 +75,6 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <HeadContent />
       </head>
       <body>
-        <SiteNav />
         {children}
         <TanStackDevtools
           config={{

@@ -6,6 +6,7 @@ import type { Setup } from '#/lib/recon/setup'
 import type { ChangeKind } from '#/lib/shared/changes'
 import type { DepositStatus, DepositView } from '#/lib/shared/deposits'
 import type { FileRecord, FileStatus, FindingView, Level, Summary } from '#/lib/shared/overview'
+import type { StoreView } from '#/lib/shared/report'
 
 export interface NewFile {
   file: ParsedFile
@@ -34,7 +35,7 @@ export interface FileStore {
   setStatus: (changes: StatusChange[]) => Promise<void>
 }
 
-export type StoredFinding = Omit<FindingView, 'title'> & { kind: FindingKind }
+export type StoredFinding = Omit<FindingView, 'title' | 'bank'> & { kind: FindingKind }
 
 export type StoredSummary = Omit<Summary, 'outdated'> & { engineVersion: string }
 
@@ -92,6 +93,8 @@ export interface RunStore {
   findings: (runId: number) => Promise<StoredFinding[]>
   deposits: (runId: number) => Promise<StoredDeposit[]>
   balances: (runId: number) => Promise<StoredBalance[]>
+  stores: (runId: number) => Promise<StoreView[]>
+  dataFrom: (runId: number) => Promise<string | null>
   history: () => Promise<RunRecord[]>
   changes: (runId: number) => Promise<StoredChange[]>
 }

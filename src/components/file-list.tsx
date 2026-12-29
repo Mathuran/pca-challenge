@@ -1,5 +1,7 @@
 import { useState } from 'react'
 
+import { Button } from '#/components/ui/button'
+import { SectionCard } from '#/components/ui/card'
 import { formatDay } from '#/lib/shared/dates'
 import type { FileRecord, HeldFileChoice } from '#/lib/shared/overview'
 
@@ -29,27 +31,23 @@ function HeldFileActions({ fileId, onResolve }: { fileId: number; onResolve: Res
 
   return (
     <div className="mt-2 flex flex-wrap items-center gap-3">
-      <button
-        className="rounded bg-binder px-3 py-1 text-white disabled:opacity-60"
-        type="button"
+      <Button
         disabled={pending}
         onClick={() => {
           void choose('use')
         }}
       >
         Use this file instead
-      </button>
-      <button
-        className="rounded border border-binder px-3 py-1 text-binder disabled:opacity-60"
-        type="button"
+      </Button>
+      <Button
         disabled={pending}
         onClick={() => {
           void choose('discard')
         }}
       >
         Discard this file
-      </button>
-      <span role="alert" className="text-short">
+      </Button>
+      <span role="alert" className="text-action">
         {error}
       </span>
     </div>
@@ -58,11 +56,10 @@ function HeldFileActions({ fileId, onResolve }: { fileId: number; onResolve: Res
 
 export function FileList({ files, onResolve }: { files: FileRecord[]; onResolve: Resolve }) {
   return (
-    <section className="mt-14">
-      <h2 className="text-2xl font-semibold">Files</h2>
-      <ul className="mt-3 text-sm">
+    <SectionCard title="Files">
+      <ul className="text-sm">
         {files.map(({ id, name, dataFrom, dataThrough, rowCount, status, reason }) => (
-          <li key={id} className="border-t border-rule py-2">
+          <li key={id} className="border-t border-divider py-2">
             <div className="flex flex-wrap justify-between gap-x-6">
               <span>
                 <strong>{name}</strong>, {formatDay(dataFrom)} to {formatDay(dataThrough)}
@@ -71,11 +68,11 @@ export function FileList({ files, onResolve }: { files: FileRecord[]; onResolve:
                 {rowCount} rows. {STATUS_TEXT[status]}
               </span>
             </div>
-            {status === 'active' ? null : <p className="mt-1 text-short">{reason}</p>}
+            {status === 'active' ? null : <p className="mt-1 text-action">{reason}</p>}
             {status === 'held' ? <HeldFileActions fileId={id} onResolve={onResolve} /> : null}
           </li>
         ))}
       </ul>
-    </section>
+    </SectionCard>
   )
 }

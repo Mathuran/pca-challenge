@@ -1,6 +1,6 @@
 # Look and components
 
-The choices for [the screens](REQUIREMENTS.md#screens). Light theme only. The code in `src` does not use these yet.
+The choices for [the screens](REQUIREMENTS.md#screens). Light theme only.
 
 ## Color
 

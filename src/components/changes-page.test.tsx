@@ -43,19 +43,15 @@ const overview: ChangesOverview = {
 }
 
 function show(data: ChangesOverview, onSelect = (_runId: number) => {}) {
-  render(
-    <ChangesPage
-      overview={data}
-      onSelect={onSelect}
-      onRecalculate={() => Promise.resolve()}
-    />,
-  )
+  render(<ChangesPage overview={data} onSelect={onSelect} />)
 }
 
 describe('ChangesPage', () => {
   it('says what a problem was, what it became and which file did it', () => {
     show(overview)
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('0 new, 0 changed, 1 cleared')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
+      '0 new, 0 changed, 1 cleared',
+    )
     expect(screen.queryByText('Was: No charge found, $318.25. Now: Settled late.')).not.toBeNull()
     expect(screen.queryByText(/^Because of processor_settlements\.csv/u)).not.toBeNull()
   })

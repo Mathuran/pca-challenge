@@ -1,5 +1,3 @@
-import type { FindingView, Summary } from './overview'
-
 export type DepositStatus =
   | 'received'
   | 'late'
@@ -14,12 +12,15 @@ interface DepositLine {
   postedDate: string
   cents: number
   heldBy: string | null
+  fileName: string
+  line: number
 }
 
 export interface DepositView {
   id: string
   store: string
   days: string[]
+  batches: string[]
   due: string
   expected: number
   received: number
@@ -34,13 +35,4 @@ export interface BalanceView {
   cents: number
   cause: string
   inferred: boolean
-}
-
-export interface DepositsOverview {
-  summary: Summary | null
-  batchesDue: number
-  batchesCorrect: number
-  deposits: DepositView[]
-  balances: BalanceView[]
-  findings: FindingView[]
 }

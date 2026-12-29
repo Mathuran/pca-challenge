@@ -31,6 +31,12 @@ const rows = (kind: string) =>
     )
     .toSorted()
 
+const problems = (files: LoadedFile[]) => {
+  const { findings, bank } = reconcile(buildLedger(files, sampleSetup))
+  return [...findings, ...bank.findings].filter(({ level }) => ['action', 'check'].includes(level))
+    .length
+}
+
 describe('what week 2 changed', () => {
   it('lists what cleared, what it became and the file behind it', () => {
     expect(rows('cleared')).toMatchInlineSnapshot(`
@@ -86,12 +92,6 @@ describe('what week 2 changed', () => {
   })
 
   it('accounts for every open problem before and after', () => {
-    const problems = (files: LoadedFile[]) => {
-      const { findings, bank } = reconcile(buildLedger(files, sampleSetup))
-      return [...findings, ...bank.findings].filter(({ level }) =>
-        ['action', 'check'].includes(level),
-      ).length
-    }
     const opened = rows('opened').length
     const cleared = rows('cleared').length
     expect(problems(sampleWeek(1)) + opened - cleared).toBe(problems(both))

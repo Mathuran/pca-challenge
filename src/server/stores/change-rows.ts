@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:workers'
 import { z } from 'zod'
 
+import type { ExplainedChange } from '#/lib/recon/changes'
 import { findingKindSchema, levelSchema } from '#/lib/recon/finding-kinds'
 import type { RunComparison, RunRecord, StoredChange } from '#/server/services/ports'
 
@@ -68,6 +69,20 @@ export async function readChanges(runId: number): Promise<StoredChange[]> {
     )
 }
 
+function toRow({ key, change, before, after }: ExplainedChange) {
+  const found = before ?? after
+  return {
+    key,
+    change,
+    store: found?.store,
+    label: found?.label,
+    beforeKind: before?.kind ?? null,
+    beforeLevel: before?.level ?? null,
+    beforeCents: before?.cents ?? null,
+    afterKey: after?.key ?? null,
+  }
+}
+
 export function insertChanges(
   owned: { owner: string; ownerSql: string; ownerValue: number },
   { changes }: RunComparison,
@@ -86,16 +101,7 @@ export function insertChanges(
         before_cents: 'beforeCents',
         after_key: 'afterKey',
       },
-      rows: changes.map(({ key, change, before, after }) => ({
-        key,
-        change,
-        store: (before ?? after)?.store,
-        label: (before ?? after)?.label,
-        beforeKind: before?.kind ?? null,
-        beforeLevel: before?.level ?? null,
-        beforeCents: before?.cents ?? null,
-        afterKey: after?.key ?? null,
-      })),
+      rows: changes.map((change) => toRow(change)),
     }),
     ...insertJson({
       ...owned,

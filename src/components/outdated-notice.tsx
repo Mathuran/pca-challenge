@@ -1,5 +1,8 @@
 import { useState } from 'react'
 
+import { Button } from '#/components/ui/button'
+import { Card } from '#/components/ui/card'
+
 export function OutdatedNotice({ onRecalculate }: { onRecalculate: () => Promise<void> }) {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
@@ -17,24 +20,25 @@ export function OutdatedNotice({ onRecalculate }: { onRecalculate: () => Promise
   }
 
   return (
-    <div className="mt-8 rounded-lg border border-binder p-4">
+    <Card>
       <p>
         These results were made before the app&apos;s rules last changed. Recalculate them from the
         files already loaded.
       </p>
-      <button
-        className="mt-3 rounded bg-binder px-4 py-2 font-semibold text-white disabled:opacity-60"
-        type="button"
-        disabled={pending}
-        onClick={() => {
-          void recalculate()
-        }}
-      >
-        {pending ? 'Recalculating' : 'Recalculate'}
-      </button>
-      <p role="alert" className="text-sm text-short">
+      <div className="mt-3">
+        <Button
+          variant="primary"
+          disabled={pending}
+          onClick={() => {
+            void recalculate()
+          }}
+        >
+          {pending ? 'Recalculating' : 'Recalculate'}
+        </Button>
+      </div>
+      <p role="alert" className="text-sm text-action">
         {error}
       </p>
-    </div>
+    </Card>
   )
 }

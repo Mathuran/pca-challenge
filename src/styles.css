@@ -1,19 +1,35 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/inter';
 
 @theme {
-  --font-sans: 'Avenir Next', 'Segoe UI', 'Noto Sans', sans-serif;
-  --color-ink: #16291f;
-  --color-pencil: #4d6156;
-  --color-bar: #e5f1e8;
-  --color-rule: #a9c6b2;
-  --color-short: #b3261e;
-  --color-over: #1f4e8c;
-  --color-binder: #1d5a3a;
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --color-ink: #17232f;
+  --color-muted: #4f5d6d;
+  --color-page: #f5f7f9;
+  --color-surface: #ffffff;
+  --color-divider: #dfe4ea;
+  --color-control: #7b8794;
+  --color-primary: #1d4f91;
+  --color-primary-strong: #143a6b;
+  --color-action: #a8321f;
+  --color-action-tint: #fbeeeb;
+  --color-confirm: #7a5200;
+  --color-confirm-tint: #fbf2dc;
+  --color-ok: #1f6b4a;
+  --color-ok-tint: #e8f3ec;
+  --color-waiting: #4f5d6d;
+  --color-waiting-tint: #eceff3;
 }
 
-body {
-  margin: 0;
-  background: white;
-  color: var(--color-ink);
-  font-variant-numeric: tabular-nums;
+@layer base {
+  body {
+    background: var(--color-page);
+    color: var(--color-ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
 }

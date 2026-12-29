@@ -7,7 +7,7 @@ import { reconcile } from './reconcile'
 import type { Reconciliation } from './reconcile'
 import type { Setup } from './setup'
 
-export interface FindingChange {
+interface FindingChange {
   key: string
   change: ChangeKind
   before: Finding | null
@@ -59,7 +59,7 @@ function changeOf(before: Finding, after: Finding | null): FindingChange[] {
   return [{ ...base, change: after && isProblem(after) ? 'opened' : 'arrived' }]
 }
 
-export function compareFindings(earlier: Finding[], later: Finding[]): FindingChange[] {
+function compareFindings(earlier: Finding[], later: Finding[]): FindingChange[] {
   const [old, current] = [byKey(earlier), byKey(later)]
   const added = later.filter(({ key }) => !old.has(key))
   const pairs = earlier.map((before) => ({
@@ -80,6 +80,8 @@ function outcomeIn(findings: ByKey, { before, after }: FindingChange): string {
   return found ? `${found.level}|${found.cents}` : 'none'
 }
 
+const idsOf = (files: LoadedFile[]) => new Set(files.map(({ id }) => id))
+
 interface Comparison {
   baseline: LoadedFile[]
   current: LoadedFile[]
@@ -95,7 +97,6 @@ export function explainChanges(comparison: Comparison): ExplainedChange[] {
   if (changes.length === 0) {
     return []
   }
-  const idsOf = (files: LoadedFile[]) => new Set(files.map(({ id }) => id))
   const [baselineIds, currentIds] = [idsOf(baseline), idsOf(current)]
   const added = current.filter(({ id }) => !baselineIds.has(id))
   const removed = baseline.filter(({ id }) => !currentIds.has(id))
@@ -104,10 +105,11 @@ export function explainChanges(comparison: Comparison): ExplainedChange[] {
     ...removed.map((file) => ({ file, files: [...current, file] })),
   ].map(({ file, files }) => ({ id: file.id, findings: byKey(run(files)) }))
   const actual = byKey(later)
-  return changes.map((change) => ({
-    ...change,
-    fileIds: trials
-      .filter(({ findings }) => outcomeIn(findings, change) !== outcomeIn(actual, change))
-      .map(({ id }) => id),
-  }))
+  return changes.map((change) =>
+    Object.assign(change, {
+      fileIds: trials
+        .filter(({ findings }) => outcomeIn(findings, change) !== outcomeIn(actual, change))
+        .map(({ id }) => id),
+    }),
+  )
 }

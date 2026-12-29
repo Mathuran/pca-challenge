@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers'
 import { z } from 'zod'
 
-import { ENGINE_VERSION } from '#/lib/recon/reconcile'
+import { ENGINE_VERSION, type Reconciliation } from '#/lib/recon/reconcile'
 import type { BankReconciliation } from '#/lib/recon/reconcile-bank'
 import type { RunStore } from '#/server/services/ports'
 
@@ -9,6 +9,7 @@ import { insertChanges, readChanges, readHistory } from './change-rows'
 import { insertJson, readAll } from './d1'
 import { readBalances, readDeposits } from './deposit-rows'
 import { readFindings } from './finding-rows'
+import { readDataFrom, readStores } from './store-rows'
 
 const summarySchema = z.object({
   runId: z.int(),
@@ -103,8 +104,15 @@ function insertBank(
   ]
 }
 
+const subjectRows = (findings: Reconciliation['findings']) =>
+  findings.flatMap(({ key, subjects }) =>
+    subjects.map(({ kind, store, id }) => ({ key, kind, store, id })),
+  )
+
 async function publish(
-  ...[{ findings, results, links, bank }, { files, setup, comparison }]: Parameters<RunStore['publish']>
+  ...[{ findings, results, links, bank }, { files, setup, comparison }]: Parameters<
+    RunStore['publish']
+  >
 ): Promise<void> {
   const [next] = await readAll({
     schema: z.object({ id: z.int() }),
@@ -114,9 +122,6 @@ async function publish(
   const allFindings = [...findings, ...bank.findings]
   const now = new Date().toISOString()
   const owned = { owner: 'run_id', ownerSql: '?1', ownerValue: runId }
-  const subjects = allFindings.flatMap(({ key, subjects: list }) =>
-    list.map(({ kind, store, id }) => ({ key, kind, store, id })),
-  )
   await env.DB.batch([
     env.DB.prepare(
       `INSERT INTO run (run_id, finished_at, engine_version, rules, compared_run_id)
@@ -177,7 +182,7 @@ async function publish(
       ...owned,
       table: 'finding_subject',
       columns: { finding_key: 'key', subject_kind: 'kind', store_id: 'store', subject_id: 'id' },
-      rows: subjects,
+      rows: subjectRows(allFindings),
     }),
     ...insertBank(owned, bank),
     ...(comparison ? insertChanges(owned, comparison) : []),
@@ -191,6 +196,8 @@ export const runStore: RunStore = {
   findings: readFindings,
   deposits: readDeposits,
   balances: readBalances,
+  stores: readStores,
+  dataFrom: readDataFrom,
   history: readHistory,
   changes: readChanges,
 }

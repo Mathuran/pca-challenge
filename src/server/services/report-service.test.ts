@@ -3,16 +3,24 @@ import { describe, expect, it } from 'vitest'
 import { ENGINE_VERSION } from '#/lib/recon/reconcile'
 import { sampleSetup } from '#/lib/recon/testing/sample-weeks'
 
-import { createDepositService } from './deposit-service'
 import type { RunStore, StoredBalance, StoredDeposit } from './ports'
+import { createReportService } from './report-service'
 import { createMemoryStores } from './testing/memory-stores'
 
-const line = { account: 'x4401', postedDate: '2026-11-13', cents: 100, heldBy: null }
+const line = {
+  account: 'x4401',
+  postedDate: '2026-11-13',
+  cents: 100,
+  heldBy: null,
+  fileName: 'bank.csv',
+  line: 2,
+}
 
 const deposit = (changes: Partial<StoredDeposit>): StoredDeposit => ({
   id: 'batch|B-20261112-A1',
   store: 'A1',
   days: ['2026-11-12'],
+  batches: ['B-20261112-A1'],
   due: '2026-11-13',
   state: 'received',
   expected: 100,
@@ -36,7 +44,7 @@ const balance = (changes: Partial<StoredBalance>): StoredBalance => ({
 })
 
 function serviceWith(changes: Partial<RunStore>, engineVersion = ENGINE_VERSION) {
-  const { runStore } = createMemoryStores(sampleSetup).stores
+  const { fileStore, runStore } = createMemoryStores(sampleSetup).stores
   const summary = {
     runId: 1,
     at: '',
@@ -46,13 +54,14 @@ function serviceWith(changes: Partial<RunStore>, engineVersion = ENGINE_VERSION)
     bankThrough: null,
     engineVersion,
   }
-  return createDepositService({
+  return createReportService({
+    fileStore,
     runStore: { ...runStore, summary: () => Promise.resolve(summary), ...changes },
   })
 }
 
-describe('deposit service', () => {
-  it('names the status of each deposit and counts the batches', async () => {
+describe('report service', () => {
+  it('names the status of each deposit', async () => {
     const service = serviceWith({
       deposits: () =>
         Promise.resolve([
@@ -65,7 +74,7 @@ describe('deposit service', () => {
           deposit({ state: 'no_file', received: 0, lines: [] }),
         ]),
     })
-    const { deposits, batchesCorrect, batchesDue } = await service.read()
+    const { deposits } = await service.read()
     expect(deposits.map(({ status }) => status)).toEqual([
       'received',
       'late',
@@ -75,7 +84,6 @@ describe('deposit service', () => {
       'not_due',
       'no_file',
     ])
-    expect([batchesCorrect, batchesDue]).toEqual([3, 6])
   })
 
   it('says why one store owes another, and when that is a guess', async () => {
