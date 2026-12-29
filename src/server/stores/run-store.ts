@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers'
 import { z } from 'zod'
 
-import { ENGINE_VERSION, type Reconciliation } from '#/lib/recon/reconcile'
+import { ENGINE_VERSION } from '#/lib/recon/reconcile'
 import type { BankReconciliation } from '#/lib/recon/reconcile-bank'
 import type { RunStore } from '#/server/services/ports'
 
@@ -104,10 +104,17 @@ function insertBank(
   ]
 }
 
-const subjectRows = (findings: Reconciliation['findings']) =>
-  findings.flatMap(({ key, subjects }) =>
-    subjects.map(({ kind, store, id }) => ({ key, kind, store, id })),
-  )
+function insertRunFiles(
+  owned: { owner: string; ownerSql: string; ownerValue: number },
+  files: { id: number }[],
+) {
+  return insertJson({
+    ...owned,
+    table: 'run_file',
+    columns: { file_id: 'id' },
+    rows: files.map(({ id }) => ({ id })),
+  })
+}
 
 async function publish(
   ...[{ findings, results, links, bank }, { files, setup, comparison }]: Parameters<
@@ -122,17 +129,15 @@ async function publish(
   const allFindings = [...findings, ...bank.findings]
   const now = new Date().toISOString()
   const owned = { owner: 'run_id', ownerSql: '?1', ownerValue: runId }
+  const subjects = allFindings.flatMap(({ key, subjects: list }) =>
+    list.map(({ kind, store, id }) => ({ key, kind, store, id })),
+  )
   await env.DB.batch([
     env.DB.prepare(
       `INSERT INTO run (run_id, finished_at, engine_version, rules, compared_run_id)
        VALUES (?, ?, ?, ?, ?)`,
     ).bind(runId, now, ENGINE_VERSION, JSON.stringify(setup), comparison?.runId ?? null),
-    ...insertJson({
-      ...owned,
-      table: 'run_file',
-      columns: { file_id: 'id' },
-      rows: files.map(({ id }) => ({ id })),
-    }),
+    ...insertRunFiles(owned, files),
     ...insertJson({
       ...owned,
       table: 'card_link',
@@ -182,7 +187,7 @@ async function publish(
       ...owned,
       table: 'finding_subject',
       columns: { finding_key: 'key', subject_kind: 'kind', store_id: 'store', subject_id: 'id' },
-      rows: subjectRows(allFindings),
+      rows: subjects,
     }),
     ...insertBank(owned, bank),
     ...(comparison ? insertChanges(owned, comparison) : []),

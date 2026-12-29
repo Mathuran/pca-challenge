@@ -14,7 +14,9 @@ pnpm db:migrate
 pnpm dev
 ```
 
-Open http://localhost:3000, press **Load files** and choose all five files in `week1`. Then load the five files in `week2` on top. Each store page shows its deposits, and the action list shows the bank problems.
+Open http://localhost:3000, press **Load files** and choose all five files in `week1`. Then load the five files in `week2` on top. Each store page shows its deposits, the action list shows the bank problems, and **See what changed** on the overview shows what week 2 opened, changed and cleared.
+
+Load each week's files together. The files in one upload count as one load, and changes are listed for each load.
 
 ## Run the prototype
 
@@ -42,6 +44,7 @@ python3 -m unittest             # tests
 - **Deposits are matched by amount, not by date alone.** A deposit can pay up to three batches together. The due day is the next business day after the batch, skipping bank holidays. If no exact match exists, what arrived on the due day is compared with what was owed.
 - **Missing means the bank file covers that day.** If no loaded bank file covers it, the app asks for the file.
 - **Money one store owes another is listed by cause and never netted.**
+- **Changes come from files, not from new rules.** Each load is compared with the files before it, using today's rules for both. A file is named as a cause if the change would not have happened without it, so one change can have two causes.
 - **A file that disagrees with a loaded one is held.** A person picks which to use.
 
 ## Open questions

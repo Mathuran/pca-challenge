@@ -1,7 +1,6 @@
 import { env } from 'cloudflare:workers'
 import { z } from 'zod'
 
-import type { ExplainedChange } from '#/lib/recon/changes'
 import { findingKindSchema, levelSchema } from '#/lib/recon/finding-kinds'
 import type { RunComparison, RunRecord, StoredChange } from '#/server/services/ports'
 
@@ -69,17 +68,18 @@ export async function readChanges(runId: number): Promise<StoredChange[]> {
     )
 }
 
-function toRow({ key, change, before, after }: ExplainedChange) {
-  const found = before ?? after
+function toRow({ key, change, before, after }: RunComparison['changes'][number]) {
+  const { store, label } = before ?? after ?? {}
+  const { kind, level, cents } = before ?? {}
   return {
     key,
     change,
-    store: found?.store,
-    label: found?.label,
-    beforeKind: before?.kind ?? null,
-    beforeLevel: before?.level ?? null,
-    beforeCents: before?.cents ?? null,
-    afterKey: after?.key ?? null,
+    store,
+    label,
+    beforeKind: kind,
+    beforeLevel: level,
+    beforeCents: cents,
+    afterKey: after?.key,
   }
 }
 

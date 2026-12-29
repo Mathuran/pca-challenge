@@ -1,8 +1,8 @@
 import type { RunRecord } from './ports'
 
 function sameFiles(a: number[], b: number[]): boolean {
-  const ids = new Set(a)
-  return ids.size === new Set(b).size && b.every((id) => ids.has(id))
+  const known = new Set(b)
+  return a.length === b.length && a.every((id) => known.has(id))
 }
 
 export function lastRunWithOtherFiles(history: RunRecord[], fileIds: number[]): RunRecord | null {
