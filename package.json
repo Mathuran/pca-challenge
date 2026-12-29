@@ -19,6 +19,7 @@
     "fix": "oxlint --fix && oxfmt",
     "test": "vitest",
     "types": "cf workers types",
+    "db:migrate": "cf d1 migrations apply 00000000-0000-4000-8000-000000000001 --local",
     "react-doctor": "pnpm dlx react-doctor@latest",
     "prepare": "lefthook install"
   },
