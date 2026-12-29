@@ -1,0 +1,61 @@
+{
+  "name": "pca-challenge",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "scripts": {
+    "dev": "vite dev --port 3000",
+    "build": "vite build",
+    "preview": "vite preview",
+    "deploy": "pnpm run check && pnpm run build && cf deploy --prebuilt",
+    "check": "pnpm run \"/^check:/\"",
+    "check:format": "oxfmt --check",
+    "check:lint": "oxlint",
+    "check:types": "pnpm run types && tsc",
+    "check:unused": "knip",
+    "check:test": "vitest run",
+    "fix": "oxlint --fix && oxfmt",
+    "test": "vitest",
+    "types": "cf workers types",
+    "react-doctor": "pnpm dlx react-doctor@latest",
+    "prepare": "lefthook install"
+  },
+  "dependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@tanstack/react-devtools": "^0.10.17",
+    "@tanstack/react-router": "^1.172.1",
+    "@tanstack/react-router-devtools": "^1.167.7",
+    "@tanstack/react-start": "^1.170.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.2.3",
+    "@tanstack/devtools-vite": "^0.8.8",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@total-typescript/ts-reset": "^0.6.1",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "cf": "^1.4.0",
+    "jsdom": "^31.3.0",
+    "knip": "^6.59.0",
+    "lefthook": "^2.3.3",
+    "oxfmt": "^0.85.0",
+    "oxlint": "^1.100.0",
+    "oxlint-tsgolint": "^7.1.2000",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "packageManager": "pnpm@12.31.0"
+}

@@ -1,0 +1,8 @@
+packages:
+  - .
+allowBuilds:
+  esbuild: true
+  lefthook: true
+  lightningcss: true
+  sharp: true
+  workerd: true
