@@ -310,6 +310,7 @@ CREATE TABLE funding (
   state          TEXT NOT NULL CHECK (state IN ('not_due', 'missing', 'received', 'different', 'unexplained')),
   expected_cents INTEGER NOT NULL,
   received_cents INTEGER NOT NULL,
+  sole_match     INTEGER NOT NULL CHECK (sole_match IN (0, 1)), -- no other batch or line fits
   PRIMARY KEY (run_id, funding_id),
   CHECK (state <> 'received' OR expected_cents = received_cents)
 ) STRICT, WITHOUT ROWID;
@@ -346,10 +347,46 @@ CREATE TABLE store_balance (
   CHECK (holder_store <> owed_store)
 ) STRICT, WITHOUT ROWID;
 
--- finding_key is kind plus subjects, so the same problem keeps its key from week to week.
+-- How far each source had been reported when the run was made. "Not due" depends on this.
+CREATE TABLE run_coverage (
+  run_id       INTEGER NOT NULL REFERENCES run ON DELETE CASCADE,
+  source_kind  TEXT NOT NULL CHECK (source_kind IN ('cashiering', 'processor', 'bank')),
+  store_id     TEXT NOT NULL REFERENCES store,
+  through_date TEXT NOT NULL,
+  PRIMARY KEY (run_id, source_kind, store_id)
+) STRICT, WITHOUT ROWID;
+
+-- What a person follows across weeks, named after the record it started from. Rows are only
+-- added, so notes stay attached when a later run describes the problem differently.
+CREATE TABLE problem (
+  problem_id  INTEGER PRIMARY KEY,
+  anchor_kind TEXT NOT NULL CHECK (anchor_kind IN
+    ('receipt', 'txn', 'batch', 'till_day', 'dispute', 'bank_line', 'rule')),
+  anchor_id   TEXT NOT NULL,
+  store_id    TEXT NOT NULL REFERENCES store,
+  UNIQUE (anchor_kind, store_id, anchor_id)
+) STRICT;
+
+-- One state for every problem in every run. There is no way to record that a change to the
+-- store's books closed a problem, because it collects nothing.
+CREATE TABLE problem_state (
+  run_id     INTEGER NOT NULL REFERENCES run ON DELETE CASCADE,
+  problem_id INTEGER NOT NULL REFERENCES problem,
+  state      TEXT NOT NULL CHECK (state IN ('open', 'confirm', 'waiting', 'closed')),
+  closed_by  TEXT CHECK (closed_by IN ('money', 'void', 'person')),
+  cents      INTEGER NOT NULL, -- at risk; kept when a person closes without proof
+  cause_kind TEXT NOT NULL CHECK (cause_kind IN ('file', 'person', 'rule', 'engine')),
+  cause_id   TEXT NOT NULL,
+  PRIMARY KEY (run_id, problem_id),
+  CHECK ((state = 'closed') = (closed_by IS NOT NULL))
+) STRICT, WITHOUT ROWID;
+CREATE INDEX problem_state_by_problem ON problem_state (problem_id, run_id);
+
+-- finding_key is kind plus subjects. It names what one run says about a problem.
 CREATE TABLE finding (
   run_id        INTEGER NOT NULL REFERENCES run ON DELETE CASCADE,
   finding_key   TEXT NOT NULL,
+  problem_id    INTEGER NOT NULL REFERENCES problem,
   kind          TEXT NOT NULL,
   level         TEXT NOT NULL CHECK (level IN ('action', 'check', 'waiting', 'closed')),
   store_id      TEXT NOT NULL,
@@ -371,24 +408,11 @@ CREATE TABLE finding_subject (
 ) STRICT, WITHOUT ROWID;
 CREATE INDEX finding_subject_by_subject ON finding_subject (run_id, subject_kind, subject_id);
 
--- What changed since the last published run, and which file caused it. A cleared problem may
--- turn into another one: "no charge found" becomes "settled late".
-CREATE TABLE finding_change (
-  run_id          INTEGER NOT NULL REFERENCES run ON DELETE CASCADE,
-  finding_key     TEXT NOT NULL,
-  change          TEXT NOT NULL CHECK (change IN ('opened', 'changed', 'cleared')),
-  became_key      TEXT,
-  cause_kind      TEXT NOT NULL CHECK (cause_kind IN ('file', 'person', 'rule', 'engine')),
-  cause_id        TEXT NOT NULL,
-  PRIMARY KEY (run_id, finding_key),
-  CHECK (became_key IS NULL OR change = 'cleared')
-) STRICT, WITHOUT ROWID;
-
 -- 5. PEOPLE: what the operator decided. Never recalculated, so it survives every new run.
 
 CREATE TABLE decision (
   decision_id   INTEGER PRIMARY KEY,
-  finding_key   TEXT NOT NULL,
+  problem_id    INTEGER NOT NULL REFERENCES problem,
   evidence_hash TEXT NOT NULL,
   action        TEXT NOT NULL CHECK (action IN ('note', 'assigned', 'explained', 'reopened')),
   assigned_to   TEXT,
@@ -397,13 +421,13 @@ CREATE TABLE decision (
   by            TEXT NOT NULL,
   CHECK ((action = 'assigned') = (assigned_to IS NOT NULL))
 ) STRICT;
-CREATE INDEX decision_by_finding ON decision (finding_key, decision_id);
+CREATE INDEX decision_by_finding ON decision (problem_id, decision_id);
 
 -- Explaining a shortage does not collect it. A correction is the entry or payment that does.
 -- The processor or bank record that proves it is added when it arrives.
 CREATE TABLE correction (
   correction_id INTEGER PRIMARY KEY,
-  finding_key   TEXT NOT NULL,
+  problem_id    INTEGER NOT NULL REFERENCES problem,
   kind          TEXT NOT NULL CHECK (kind IN
     ('customer_refund', 'customer_payment', 'store_transfer', 'journal_entry', 'receipt_edit')),
   store_id      TEXT NOT NULL REFERENCES store,
@@ -417,7 +441,7 @@ CREATE TABLE correction (
   by            TEXT NOT NULL,
   CHECK ((kind = 'store_transfer') = (other_store IS NOT NULL))
 ) STRICT;
-CREATE INDEX correction_by_finding ON correction (finding_key);
+CREATE INDEX correction_by_finding ON correction (problem_id);
 
 -- One bank transfer can prove several corrections, so each proof carries its share.
 CREATE TABLE correction_proof (
@@ -507,6 +531,9 @@ CREATE TRIGGER bank_row_no_delete BEFORE DELETE ON bank_row BEGIN SELECT RAISE(A
 CREATE TRIGGER publication_no_replace BEFORE INSERT ON publication WHEN EXISTS (SELECT 1 FROM publication WHERE (publication_id = NEW.publication_id) OR (run_id = NEW.run_id)) BEGIN SELECT RAISE(ABORT, 'publication: this row already exists'); END;
 CREATE TRIGGER publication_no_update BEFORE UPDATE ON publication BEGIN SELECT RAISE(ABORT, 'publication: rows are only added'); END;
 CREATE TRIGGER publication_no_delete BEFORE DELETE ON publication BEGIN SELECT RAISE(ABORT, 'publication: rows are only added'); END;
+CREATE TRIGGER problem_no_replace BEFORE INSERT ON problem WHEN EXISTS (SELECT 1 FROM problem WHERE (problem_id = NEW.problem_id) OR (anchor_kind = NEW.anchor_kind AND store_id = NEW.store_id AND anchor_id = NEW.anchor_id)) BEGIN SELECT RAISE(ABORT, 'problem: this row already exists'); END;
+CREATE TRIGGER problem_no_update BEFORE UPDATE ON problem BEGIN SELECT RAISE(ABORT, 'problem: rows are only added'); END;
+CREATE TRIGGER problem_no_delete BEFORE DELETE ON problem BEGIN SELECT RAISE(ABORT, 'problem: rows are only added'); END;
 CREATE TRIGGER decision_no_replace BEFORE INSERT ON decision WHEN EXISTS (SELECT 1 FROM decision WHERE (decision_id = NEW.decision_id)) BEGIN SELECT RAISE(ABORT, 'decision: this row already exists'); END;
 CREATE TRIGGER decision_no_update BEFORE UPDATE ON decision BEGIN SELECT RAISE(ABORT, 'decision: rows are only added'); END;
 CREATE TRIGGER decision_no_delete BEFORE DELETE ON decision BEGIN SELECT RAISE(ABORT, 'decision: rows are only added'); END;
@@ -558,6 +585,9 @@ CREATE TRIGGER finding_published_no_delete BEFORE DELETE ON finding WHEN EXISTS 
 CREATE TRIGGER finding_subject_published_no_insert BEFORE INSERT ON finding_subject WHEN EXISTS (SELECT 1 FROM publication WHERE run_id = NEW.run_id) BEGIN SELECT RAISE(ABORT, 'finding_subject: this run is published'); END;
 CREATE TRIGGER finding_subject_published_no_update BEFORE UPDATE ON finding_subject WHEN EXISTS (SELECT 1 FROM publication WHERE run_id = OLD.run_id) BEGIN SELECT RAISE(ABORT, 'finding_subject: this run is published'); END;
 CREATE TRIGGER finding_subject_published_no_delete BEFORE DELETE ON finding_subject WHEN EXISTS (SELECT 1 FROM publication WHERE run_id = OLD.run_id) BEGIN SELECT RAISE(ABORT, 'finding_subject: this run is published'); END;
-CREATE TRIGGER finding_change_published_no_insert BEFORE INSERT ON finding_change WHEN EXISTS (SELECT 1 FROM publication WHERE run_id = NEW.run_id) BEGIN SELECT RAISE(ABORT, 'finding_change: this run is published'); END;
-CREATE TRIGGER finding_change_published_no_update BEFORE UPDATE ON finding_change WHEN EXISTS (SELECT 1 FROM publication WHERE run_id = OLD.run_id) BEGIN SELECT RAISE(ABORT, 'finding_change: this run is published'); END;
-CREATE TRIGGER finding_change_published_no_delete BEFORE DELETE ON finding_change WHEN EXISTS (SELECT 1 FROM publication WHERE run_id = OLD.run_id) BEGIN SELECT RAISE(ABORT, 'finding_change: this run is published'); END;
+CREATE TRIGGER run_coverage_published_no_insert BEFORE INSERT ON run_coverage WHEN EXISTS (SELECT 1 FROM publication WHERE run_id = NEW.run_id) BEGIN SELECT RAISE(ABORT, 'run_coverage: this run is published'); END;
+CREATE TRIGGER run_coverage_published_no_update BEFORE UPDATE ON run_coverage WHEN EXISTS (SELECT 1 FROM publication WHERE run_id = OLD.run_id) BEGIN SELECT RAISE(ABORT, 'run_coverage: this run is published'); END;
+CREATE TRIGGER run_coverage_published_no_delete BEFORE DELETE ON run_coverage WHEN EXISTS (SELECT 1 FROM publication WHERE run_id = OLD.run_id) BEGIN SELECT RAISE(ABORT, 'run_coverage: this run is published'); END;
+CREATE TRIGGER problem_state_published_no_insert BEFORE INSERT ON problem_state WHEN EXISTS (SELECT 1 FROM publication WHERE run_id = NEW.run_id) BEGIN SELECT RAISE(ABORT, 'problem_state: this run is published'); END;
+CREATE TRIGGER problem_state_published_no_update BEFORE UPDATE ON problem_state WHEN EXISTS (SELECT 1 FROM publication WHERE run_id = OLD.run_id) BEGIN SELECT RAISE(ABORT, 'problem_state: this run is published'); END;
+CREATE TRIGGER problem_state_published_no_delete BEFORE DELETE ON problem_state WHEN EXISTS (SELECT 1 FROM publication WHERE run_id = OLD.run_id) BEGIN SELECT RAISE(ABORT, 'problem_state: this run is published'); END;

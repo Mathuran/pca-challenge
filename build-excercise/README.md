@@ -2,7 +2,7 @@
 
 Finds card sales that were not paid correctly, and checks that the money reached the right bank account.
 
-This is a prototype of the reconciliation rules, plus the [system design](design/DESIGN.md), [database schema](design/schema.sql) and [ontology](design/ONTOLOGY.md). The app itself is not built yet.
+This is a prototype of the reconciliation rules, plus the [system design](design/DESIGN.md), [database schema](design/schema.sql) and [ontology](design/ONTOLOGY.md), with a [week 2 ontology](design/week2/ONTOLOGY.md) and [design](design/week2/DESIGN.md). The app itself is not built yet.
 
 ## Run
 

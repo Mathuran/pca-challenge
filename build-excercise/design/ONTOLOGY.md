@@ -1,5 +1,7 @@
 # Ontology and comparison with the schema
 
+What loading a second week adds is in [week2/ONTOLOGY.md](week2/ONTOLOGY.md).
+
 The CPA reviewer wrote the ontology from the brief, the raw files and the prototype, without opening the schema. This page condenses it and shows how [the schema](schema.sql) handles each part.
 
 ## Concepts
@@ -21,7 +23,7 @@ The CPA reviewer wrote the ontology from the brief, the raw files and the protot
 | Match                 | The pair, with its reason                   |                                                                  | `card_link`, `link_decision`          |
 | Surcharge             | Belongs to the charge                       |                                                                  | `receipt_result.surcharge_cents`      |
 | Term                  | Kind, store and start date                  |                                                                  | The rule tables                       |
-| Exception             | Problem and records involved                | The amount may change                                            | `finding`, `finding_change`           |
+| Exception             | Problem and records involved                | The amount may change                                            | `problem`, `finding`                  |
 | Explanation           | Belongs to an exception                     |                                                                  | `decision`                            |
 | Correction            | Its own reference                           |                                                                  | `correction`, `correction_proof`      |
 | Money between stores  | The event that caused it                    |                                                                  | `store_balance`                       |
@@ -43,7 +45,7 @@ The CPA reviewer wrote the ontology from the brief, the raw files and the protot
 | "Resolved" covered both explained and fixed       | `decision` is separate from `correction` and its proof         |
 | No place for money between stores                 | `store_balance`, one row per cause                             |
 | Short deposits were tied to one batch             | `funding` compares a group of batches with a group of deposits |
-| Cleared problems left no trace                    | `finding_change` names the file that cleared them              |
+| Cleared problems left no trace                    | `problem_state` names what cleared them                        |
 | Closed periods could not be reopened              | `period_event` keeps both, with reasons                        |
 | Published results could be edited                 | Refused by the database once a run is published                |
 | `INSERT OR REPLACE` could rewrite history         | Refused by the database                                        |

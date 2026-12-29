@@ -58,11 +58,11 @@ Several files from one week can be uploaded together and matched in one run.
 
 ## How a problem lives across weeks
 
-A finding's key is its kind plus the records involved, not its amount. The same problem therefore keeps its key and its notes from week to week.
+A `problem` is named after the record it started from and outlives the wording of any finding. [week2/DESIGN.md](week2/DESIGN.md) has the full rules.
 
 - **Explained is not corrected.** A `decision` records why a problem happened. A `correction` records the refund, payment or transfer that fixed it. `correction_proof` points to the processor or bank record that shows it happened.
-- **Cleared problems keep a trail.** `finding_change` says which file cleared a problem and what it became. `C-3016` goes from "no charge found" to "settled late".
-- **New evidence reopens a decision.** Each decision stores a hash of the evidence behind it. If the evidence changes, the finding opens again with the old note attached.
+- **Cleared problems keep a trail.** `problem_state` holds each run's answer and what changed it. A change to the store's books never closes a problem.
+- **New evidence reopens a decision.** Each decision stores a hash of the evidence behind it. If the evidence changes, the problem opens again with the old note attached.
 - **People can settle a tie.** A `link_decision` says a charge does or does not belong to a receipt, and later runs treat that as a fact.
 
 ## Money between stores
