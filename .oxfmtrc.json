@@ -7,10 +7,5 @@
   "sortImports": {},
   "sortTailwindcss": { "stylesheet": "./src/styles.css" },
   "sortPackageJson": true,
-  "ignorePatterns": [
-    "src/routeTree.gen.ts",
-    "worker-configuration.d.ts",
-    "pnpm-lock.yaml",
-    ".agents/**"
-  ]
+  "ignorePatterns": ["src/routeTree.gen.ts", "pnpm-lock.yaml", ".agents/**"]
 }
