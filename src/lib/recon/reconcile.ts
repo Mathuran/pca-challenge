@@ -20,7 +20,7 @@ import {
   tieFinding,
 } from './unlinked-findings'
 
-export const ENGINE_VERSION = '2'
+export const ENGINE_VERSION = '3'
 
 type ReceiptState = 'settled' | 'waiting' | 'undecided' | 'not_found' | 'reversed'
 

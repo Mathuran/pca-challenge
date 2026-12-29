@@ -33,6 +33,8 @@ const replace =
 const addLateFee: Edit = (text, name) =>
   name === 'bank_activity.csv' ? `${text}2026-11-16,x4401,LATE FEE,-5.00\n` : text
 
+const isBank = ({ kind }: Files[number]) => kind === 'bank'
+
 const withoutBankFile = (files: Files, lastId: number) =>
   files.filter(({ kind, id }) => kind !== 'bank' || id > lastId)
 
@@ -86,6 +88,14 @@ describe('bank errors a later file could hold', () => {
       '2026-11-11, A1 batch 2026-11-10',
       -5000,
     ])
+  })
+
+  it('lists batches due the same day separately when none arrived', () => {
+    const files = withoutBankFile(both(), 299).concat(sampleWeek(1).filter((file) => isBank(file)))
+    const waiting = answers(files).filter(([, kind]) => kind === 'deposit not due yet')
+    expect(waiting.map(([, , label]) => label)).toEqual(
+      expect.arrayContaining(['A1 batch 2026-11-14', 'A1 batch 2026-11-16']),
+    )
   })
 
   it('reports a chargeback returned to another store', () => {
