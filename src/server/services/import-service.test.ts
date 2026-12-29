@@ -59,4 +59,20 @@ describe('import service', () => {
       expect(files.map(({ status }) => status)).toEqual(statuses)
     },
   )
+
+  it('compares each load with the files before it', async () => {
+    const { service, comparisons } = start()
+    await service.importFiles(sampleUploads(1))
+    await service.importFiles(sampleUploads(2))
+    expect(comparisons.map((comparison) => comparison?.runId)).toEqual([undefined, 1])
+    expect(comparisons.at(-1)?.changes.length).toBeGreaterThan(0)
+  })
+
+  it('gives the same changes when results are recalculated', async () => {
+    const { service, comparisons } = start()
+    await service.importFiles(sampleUploads(1))
+    await service.importFiles(sampleUploads(2))
+    await service.recalculate()
+    expect(comparisons[2]).toEqual(comparisons[1])
+  })
 })

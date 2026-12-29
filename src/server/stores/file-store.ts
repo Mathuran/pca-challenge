@@ -120,6 +120,12 @@ function insertFile({ file, sha256, status, reason }: NewFile, now: string) {
 export const fileStore: FileStore = {
   list: listFiles,
 
+  async loadByIds(ids) {
+    const wanted = new Set(ids)
+    const records = await listFiles()
+    return Promise.all(records.filter(({ id }) => wanted.has(id)).map((record) => readRows(record)))
+  },
+
   async load(...statuses) {
     const records = await listFiles()
     return Promise.all(
