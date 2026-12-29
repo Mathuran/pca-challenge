@@ -1,0 +1,28 @@
+{
+  "week1": [
+    ["action", "chargeback open", "T-70005", -87520],
+    ["action", "deposit does not equal batch", "C1 batch 2026-11-09", -50000],
+    ["action", "deposit missing", "A1 batch 2026-11-12", -631495],
+    ["action", "deposited to the wrong account", "B1 batch 2026-11-12", -671463],
+    ["waiting", "cash and checks not due yet", "A1 2026-11-14", -7077],
+    ["waiting", "cash and checks not due yet", "B1 2026-11-14", -49989],
+    ["waiting", "cash and checks not due yet", "C1 2026-11-14", -24902],
+    ["waiting", "deposit not due yet", "A1 batch 2026-11-14", -220328],
+    ["waiting", "deposit not due yet", "B1 batch 2026-11-14", -699633],
+    ["waiting", "deposit not due yet", "C1 batch 2026-11-14", -408094]
+  ],
+  "both": [
+    ["action", "deposit does not equal batch", "C1 batch 2026-11-09", -50000],
+    ["action", "deposit does not equal batch", "C1 batch 2026-11-19", -7500],
+    ["action", "deposit missing", "A1 batch 2026-11-17", -1127541],
+    ["action", "deposited to the wrong account", "B1 batch 2026-11-12", -671463],
+    ["closed", "chargeback won back", "T-70005", 0],
+    ["closed", "deposited late", "A1 batch 2026-11-12", 0],
+    ["waiting", "cash and checks not due yet", "A1 2026-11-21", -119443],
+    ["waiting", "cash and checks not due yet", "B1 2026-11-21", -10658],
+    ["waiting", "cash and checks not due yet", "C1 2026-11-21", -6032],
+    ["waiting", "deposit not due yet", "A1 batch 2026-11-21", -98930],
+    ["waiting", "deposit not due yet", "B1 batch 2026-11-21", -246858],
+    ["waiting", "deposit not due yet", "C1 batch 2026-11-21", -1023782]
+  ]
+}

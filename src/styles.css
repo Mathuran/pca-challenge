@@ -1,6 +1,18 @@
 @import 'tailwindcss';
 
-html,
+@theme {
+  --font-sans: 'Avenir Next', 'Segoe UI', 'Noto Sans', sans-serif;
+  --color-ink: #16291f;
+  --color-pencil: #4d6156;
+  --color-bar: #e5f1e8;
+  --color-rule: #a9c6b2;
+  --color-short: #b3261e;
+  --color-over: #1f4e8c;
+  --color-binder: #1d5a3a;
+}
+
 body {
-  min-height: 100%;
+  background: white;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
 }

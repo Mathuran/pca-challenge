@@ -2,9 +2,23 @@
 
 Finds card sales that were not paid correctly, and checks that the money reached the right bank account.
 
-This is a prototype of the reconciliation rules, plus the [system design](design/DESIGN.md), [database schema](design/schema.sql) and [ontology](design/ONTOLOGY.md). The app itself is not built yet.
+The app loads weekly files and shows which card sales were not paid correctly, and whether each store's card batches reached the right bank account. Every problem comes with a next step and the file and line behind it. See also the [system design](design/DESIGN.md), [database schema](../migrations/0001_reconciliation.sql) and [ontology](design/ONTOLOGY.md).
 
-## Run
+## Run the app
+
+Node and pnpm. The database is a local file, so no account is needed. From the repository root:
+
+```bash
+pnpm install
+pnpm db:migrate
+pnpm dev
+```
+
+Open http://localhost:3000 and choose all five files in `week1`. Then load the five files in `week2` on top. **Bank deposits** at the top of the page shows the bank side, and **What changed** shows what week 2 opened, changed and cleared.
+
+Load each week's files together. The files in one upload count as one load, and changes are listed for each load.
+
+## Run the prototype
 
 Python 3.11 or later. Nothing to install.
 
@@ -25,6 +39,13 @@ python3 -m unittest             # tests
 - **C1's 3% credit surcharge is a known rule.** Sales at exactly 3% count as paid correctly. The total is shown once, to confirm.
 - **The daily batch closes at 8 PM, set per store.** The setting is checked against sales that did settle, not chosen to give the fewest exceptions, because that would also reward hiding real ones.
 - **Every finding has a next step.**
+- **Rules live in code, not in the database.** The database only stores rows and simple constraints. Matching rules are plain TypeScript, and their tests expect exactly the prototype's answers for both weeks.
+- **Stores, services and screens are separate.** Only stores use the database. File reading and matching run on the server, and lint and the build fail if a screen imports them.
+- **Deposits are matched by amount, not by date alone.** A deposit can pay up to three batches together. The due day is the next business day after the batch, skipping bank holidays. If no exact match exists, what arrived on the due day is compared with what was owed.
+- **Missing means the bank file covers that day.** If no loaded bank file covers it, the app asks for the file.
+- **Money one store owes another is listed by cause and never netted.**
+- **Changes come from files, not from new rules.** Each load is compared with the files before it, using today's rules for both. A file is named as a cause if the change would not have happened without it, so one change can have two causes.
+- **A file that disagrees with a loaded one is held.** A person picks which to use.
 
 ## Open questions
 

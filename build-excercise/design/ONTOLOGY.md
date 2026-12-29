@@ -1,6 +1,8 @@
 # Ontology and comparison with the schema
 
-The CPA reviewer wrote the ontology from the brief, the raw files and the prototype, without opening the schema. This page condenses it and shows how [the schema](schema.sql) handles each part.
+The CPA reviewer wrote the ontology from the brief, the raw files and the prototype, without opening the schema. This page condenses it and shows how the first full schema handled each part.
+
+The app now uses [a smaller schema](../../migrations/0001_reconciliation.sql). Rules that were views and triggers are TypeScript. These tables wait until their feature is built: `link_decision`, `correction`, `correction_proof`, `dispute_event` and `period_event`. "Tested" below refers to the first schema.
 
 ## Concepts
 

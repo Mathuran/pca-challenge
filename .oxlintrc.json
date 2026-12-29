@@ -11,7 +11,11 @@
     "promise",
     "vitest"
   ],
-  "options": { "typeAware": true, "denyWarnings": true, "reportUnusedDisableDirectives": "error" },
+  "options": {
+    "typeAware": true,
+    "denyWarnings": true,
+    "reportUnusedDisableDirectives": "error"
+  },
   "categories": {
     "correctness": "error",
     "suspicious": "error",
@@ -21,7 +25,12 @@
   "rules": {
     "typescript/no-explicit-any": "error",
     "typescript/no-non-null-assertion": "error",
-    "typescript/consistent-type-assertions": ["error", { "assertionStyle": "never" }],
+    "typescript/consistent-type-assertions": [
+      "error",
+      {
+        "assertionStyle": "never"
+      }
+    ],
     "typescript/consistent-type-imports": "error",
     "typescript/switch-exhaustiveness-check": "error",
     "typescript/no-floating-promises": "error",
@@ -41,16 +50,158 @@
     "import/no-default-export": "error",
     "import/no-unassigned-import": [
       "error",
-      { "allow": ["**/*.css", "@total-typescript/ts-reset"] }
+      {
+        "allow": ["**/*.css", "@total-typescript/ts-reset"]
+      }
     ],
     "react/react-in-jsx-scope": "off",
     "typescript/prefer-readonly-parameter-types": "off"
   },
   "overrides": [
-    { "files": ["*.config.ts"], "rules": { "import/no-default-export": "off" } },
+    {
+      "files": ["*.config.ts"],
+      "rules": {
+        "import/no-default-export": "off"
+      }
+    },
     {
       "files": ["**/*.test.ts", "**/*.test.tsx"],
-      "rules": { "eslint/max-lines-per-function": "off" }
+      "rules": {
+        "eslint/max-lines-per-function": "off"
+      }
+    },
+    {
+      "files": ["src/components/**"],
+      "excludeFiles": ["**/*.test.ts", "**/*.test.tsx"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["#/server/**", "#/lib/recon/**", "**/server/**", "**/recon/**"],
+                "message": "Components show data. Get it from a route loader and use types from #/lib/shared."
+              },
+              {
+                "group": ["cloudflare:*", "node:*", "zod"],
+                "message": "This is server code."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/routes/**"],
+      "excludeFiles": ["**/*.test.ts", "**/*.test.tsx"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["#/server/stores/**", "#/lib/recon/**"],
+                "message": "Routes call services."
+              },
+              {
+                "group": ["cloudflare:*", "node:*"],
+                "message": "This is server code."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/lib/shared/**"],
+      "excludeFiles": ["**/*.test.ts", "**/*.test.tsx"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "#/server/**",
+                  "#/lib/recon/**",
+                  "#/components/**",
+                  "react",
+                  "react-dom",
+                  "cloudflare:*",
+                  "node:*",
+                  "zod"
+                ],
+                "message": "Shared code goes to the browser and must stay small."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/lib/recon/**"],
+      "excludeFiles": ["**/*.test.ts", "**/*.test.tsx", "src/lib/recon/testing/**"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "#/server/**",
+                  "#/components/**",
+                  "react",
+                  "react-dom",
+                  "@tanstack/**",
+                  "cloudflare:*",
+                  "node:*"
+                ],
+                "message": "Reconciliation rules do not depend on the database or the UI."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/server/services/**"],
+      "excludeFiles": ["**/*.test.ts", "**/*.test.tsx"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["#/components/**", "react", "react-dom", "@tanstack/**", "cloudflare:*"],
+                "message": "Services reach the database through the store types in ports.ts."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/server/stores/**"],
+      "excludeFiles": ["**/*.test.ts", "**/*.test.tsx"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "#/components/**",
+                  "react",
+                  "react-dom",
+                  "@tanstack/**",
+                  "#/server/services/*-service"
+                ],
+                "message": "Stores read and write data only."
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "ignorePatterns": ["src/routeTree.gen.ts", "dist/**"]
